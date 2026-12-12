@@ -33,5 +33,12 @@ class TypeZone(Enum):
             return 2
         return 1
 
+
 @dataclass(frozen=True)
-class Zone 
+class Zone:
+    name: str
+    x: int
+    y: int
+    zone_type: TypeZone = TypeZone.NORMAL
+    color: str | None = None
+    max_drones: int = 1
