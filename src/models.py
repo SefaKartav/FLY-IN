@@ -1,3 +1,5 @@
+"""Data models for the Fly-in drone project."""
+
 from enum import Enum
 from dataclasses import dataclass
 
@@ -36,9 +38,78 @@ class TypeZone(Enum):
 
 @dataclass(frozen=True)
 class Zone:
+    """A zone on the map.
+
+    Attributes:
+        name: The name of the zone.
+        x: The x position of the zone.
+        y: The y position of the zone.
+        zone_type: The type of the zone. Default is NORMAL.
+        color: The color of the zone, or None.
+        max_drones: The number of drones the zone can hold. Default is 1.
+    """
+
     name: str
     x: int
     y: int
     zone_type: TypeZone = TypeZone.NORMAL
     color: str | None = None
     max_drones: int = 1
+
+
+@dataclass(frozen=True)
+class Connection:
+    """Which connections lead out from the junction?
+        Where does this connection take me?
+        How many drones have already passed
+        through this connection during this round?"""
+    first_zone: str
+    second_zone: str
+    max_link_capacity: int = 1
+
+    @property
+    def name(self) -> str:
+        """Return the name of the connection, like "a-b"."""
+        return (f"{self.first_zone}-{self.second_zone}")
+
+    @property
+    def key(self) -> frozenset[str]:
+        """Return the two zone names as a set.
+
+        The order is not important, so "a-b" and "b-a" have the same key.
+        """
+        return frozenset((self.first_zone, self.second_zone))
+
+    def other_end(self, zone_name: str) -> str:
+        """Return the zone at the other end of the connection.
+
+        Args:
+            zone_name: The name of one end of the connection.
+
+        Returns:
+            The name of the zone at the other end.
+
+        Raises:
+            ValueError: If the zone is not an end of this connection.
+        """
+        if zone_name == self.first_zone:
+            return self.second_zone
+        if zone_name == self.second_zone:
+            return self.first_zone
+        raise ValueError(
+            f"Zone '{zone_name}' is not an end of cpnnection "
+            f"'{self.name}'."
+        )
+
+
+class Graph:
+    """Hold all zones and connections of the map."""
+    def __init__(self) -> None:
+        """Create an empty graph."""
+        self._zones: dict[str, Zone] = {}
+        self._adjacency: dict[str, list[Connection]] = {}
+        self._seen_keys: set[frozenset[str]] = set()
+        self._start: str | None = None
+        self._end: str | None = None
+
+
