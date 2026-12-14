@@ -75,20 +75,16 @@ class Connection:
     @property
     def key(self) -> frozenset[str]:
         """Return the two zone names as a set.
-
         The order is not important, so "a-b" and "b-a" have the same key.
         """
         return frozenset((self.first_zone, self.second_zone))
 
     def other_end(self, zone_name: str) -> str:
         """Return the zone at the other end of the connection.
-
         Args:
             zone_name: The name of one end of the connection.
-
         Returns:
             The name of the zone at the other end.
-
         Raises:
             ValueError: If the zone is not an end of this connection.
         """
@@ -112,4 +108,42 @@ class Graph:
         self._start: str | None = None
         self._end: str | None = None
 
+    def add_zone(self, zone: Zone) -> None:
+        if zone.name in self._zones:
+            raise ValueError(f"dublicate zone name '{zone.name}'")
+        self._zones[zone.name] = zone
+        self._adjacency[zone.name] = []
 
+    def get_zone(self, name: str) -> Zone:
+        if name not in self._zones:
+            raise ValueError(f"unknow zone '{name}'")
+        return self._zones[name]
+
+    def add_connection(self, connection: Connection) -> None:
+        self.get_zone(connection.first_zone)
+        self.get_zone(connection.second_zone)
+        if connection.first_zone == connection.second_zone:
+            raise ValueError(
+                f"connection '{connection.name}' links a zone to itself"
+            )
+        if connection.key in self._seen_keys:
+            raise ValueError(f"dublicate connection '{connection.name}'")
+        self._seen_keys.add(connection.key)
+        self._adjacency[connection.first_zone].append(connection)
+        self._adjacency[connection.second_zone].append(connection)
+
+    def neighbors(self, name: str) -> list[Connection]:
+        self.get_zone(name)
+        return list(self._adjacency[name])
+
+    def set_start(self, name: str) -> None:
+        self.get_zone(name)
+        if self._start is not None:
+            raise ValueError(f"multiple start hubs")
+        self._start = name
+        
+    def set_end(self, name: str) -> None:
+        self.get_zone(name)
+        if self._end is not None:
+            raise ValueError(f"multiple start hubs")
+        self._end = name
