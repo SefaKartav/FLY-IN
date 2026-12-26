@@ -109,17 +109,48 @@ class Graph:
         self._end: str | None = None
 
     def add_zone(self, zone: Zone) -> None:
+        """Add a zone to the graph.
+
+        Args:
+            zone: The zone to add.
+
+        Raises:
+            ValueError: If a zone with the same name already exists.
+        """
         if zone.name in self._zones:
             raise ValueError(f"dublicate zone name '{zone.name}'")
         self._zones[zone.name] = zone
         self._adjacency[zone.name] = []
 
     def get_zone(self, name: str) -> Zone:
+        """Return the zone with the given name.
+
+        Args:
+            name: The name of the zone.
+
+        Returns:
+            The zone with this name.
+
+        Raises:
+            ValueError: If there is no zone with this name.
+        """
         if name not in self._zones:
             raise ValueError(f"unknow zone '{name}'")
         return self._zones[name]
 
     def add_connection(self, connection: Connection) -> None:
+        """Add a connection between two existing zones.
+
+        The connection is saved for both zones, because drones can
+        use it in both directions.
+
+        Args:
+            connection: The connection to add.
+
+        Raises:
+            ValueError: If a zone is unknown, both ends are the same
+                zone, or the connection already exists.
+        """
         self.get_zone(connection.first_zone)
         self.get_zone(connection.second_zone)
         if connection.first_zone == connection.second_zone:
@@ -133,17 +164,71 @@ class Graph:
         self._adjacency[connection.second_zone].append(connection)
 
     def neighbors(self, name: str) -> list[Connection]:
+        """Return all connections of the given zone.
+
+        Args:
+            name: The name of the zone.
+
+        Returns:
+            A new list with the connections of this zone.
+
+        Raises:
+            ValueError: If there is no zone with this name.
+        """
         self.get_zone(name)
         return list(self._adjacency[name])
 
     def set_start(self, name: str) -> None:
+        """Set the start zone of the map.
+
+        Args:
+            name: The name of the start zone.
+
+        Raises:
+            ValueError: If the zone is unknown or the start is already set.
+        """
         self.get_zone(name)
         if self._start is not None:
             raise ValueError(f"multiple start hubs")
         self._start = name
         
     def set_end(self, name: str) -> None:
+        """Set the end zone of the map.
+
+        Args:
+            name: The name of the end zone.
+
+        Raises:
+            ValueError: If the zone is unknown or the end is already set.
+        """
         self.get_zone(name)
         if self._end is not None:
             raise ValueError(f"multiple start hubs")
         self._end = name
+
+    @property
+    def start(self) -> Zone:
+        """Return the start zone.
+
+        Raises:
+            ValueError: If the start zone is not set.
+        """
+        if self._start is None:
+            raise ValueError("no start hub defined")
+        return self.get_zone(self._start)
+
+    @property
+    def end(self) -> Zone:
+        """Return the end zone.
+
+        Raises:
+            ValueError: If the end zone is not set.
+        """
+        if self.end is None:
+            raise ValueError("no end hub defined")
+        self.get_zone(self._end)
+
+    @property
+    def all_zone(self) -> list[Zone]:
+        """Return a new list with all zones of the map."""
+        return list(self._zones.values())
