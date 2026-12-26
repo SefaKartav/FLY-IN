@@ -1,11 +1,12 @@
 """Parser for the Fly-in map files."""
 
+from models import Graph, TypeZone, Zone
 
 class ParseError(Exception):
     """Error raised when a map file cannot be parsed.
 
     Attributes:
-        line_number: The number of tje wrong line in the file.
+        line_number: The number of the wrong line in the file.
         reason: Why the line is wrong
     """
 
@@ -25,6 +26,7 @@ class MapParser:
     """Read the map file line by line"""
 
     _LINE_TYPES = {"start_hub", "hub", "end_hub", "connection"}
+    _ZONE_KEYS = {"zone", "color", "max_drones"}
 
     def parse(self, path: str) -> None:
         """Read the map file and print its useful lines.
@@ -35,6 +37,7 @@ class MapParser:
             path: The path of the map file.
         """
         nb_drones: int | None = None
+        graph = Graph()
         with open(path, encoding="utf-8") as map_file:
             for line_number, raw_line in enumerate(map_file, start=1):
                 line = raw_line.partition("#")[0].strip()
@@ -47,6 +50,7 @@ class MapParser:
                 self._parse_line(line_number, line)
         if nb_drones is None:
             raise ParseError(1, "the map is empty, expected 'nb_drones:'")
+        print("zones:", len(graph.all_zone))
 
     def _parse_nb_drones(self, line_number: int, line: str) -> int:
         """Read the number of drones from the first useful line.
@@ -76,7 +80,7 @@ class MapParser:
             raise ParseError(line_number, "nb_drones must be positive")
         return nb_drones
 
-    def _parse_line(self, line_number: int, line: str) -> None:
+    def _parse_line(self, line_number: int, line: str, graph: Graph) -> None:
         """Check the type of a line that comes after nb_drones.
 
         Args:
@@ -87,7 +91,7 @@ class MapParser:
             ParseError: If the ':' is missing, nb_drones is repeated,
                 or the line type is unknown.
         """
-        keyword, separator, _ = line.partition(":")
+        keyword, separator, text = line.partition(":")
         keyword = keyword.strip()
         if not separator:
             raise ParseError(line_number, "missing ':'")
@@ -95,6 +99,19 @@ class MapParser:
             raise ParseError(line_number, "duplicate nb_drones")
         if keyword not in self._LINE_TYPES:
             raise ParseError(line_number, f"unknown line type '{keyword}'")
+        if keyword != "connection":
+            zone = self._parse_zone(line_number, keyword, text)
+            if keyword != "hub" and not zone.zone_type.is_passable:
+                raise ParseError(line_number, f"{keyword} cannot be blocked")
+            try:
+                graph.add_zone(zone)
+                if keyword == "start_hub":
+                    graph.set_start(zone.name)
+                elif keyword == "end_hub":
+                    graph.set_end(zone.name)
+            except ValueError as err:
+                raise ParseError(line_number, str(err)) from None
+
 
     def _split_metadata(self, line_number: int, text: str) -> tuple[str, str]:
         """Split a text into its main part and its metadata.
