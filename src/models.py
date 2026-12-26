@@ -189,9 +189,9 @@ class Graph:
         """
         self.get_zone(name)
         if self._start is not None:
-            raise ValueError(f"multiple start hubs")
+            raise ValueError("multiple start hubs")
         self._start = name
-        
+
     def set_end(self, name: str) -> None:
         """Set the end zone of the map.
 
@@ -203,7 +203,7 @@ class Graph:
         """
         self.get_zone(name)
         if self._end is not None:
-            raise ValueError(f"multiple start hubs")
+            raise ValueError("multiple end hubs")
         self._end = name
 
     @property
@@ -224,9 +224,9 @@ class Graph:
         Raises:
             ValueError: If the end zone is not set.
         """
-        if self.end is None:
+        if self._end is None:
             raise ValueError("no end hub defined")
-        self.get_zone(self._end)
+        return self.get_zone(self._end)
 
     @property
     def all_zone(self) -> list[Zone]:
